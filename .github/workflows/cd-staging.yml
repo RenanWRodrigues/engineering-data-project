@@ -1,0 +1,11 @@
+﻿# CD Staging — deploy on merge to main
+# Implementation: Phase 6
+name: CD Staging
+on:
+  push:
+    branches: [main]
+jobs:
+  placeholder:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4

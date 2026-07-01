@@ -1,0 +1,11 @@
+﻿# CD Production — deploy on semantic version tag
+# Implementation: Phase 6
+name: CD Production
+on:
+  push:
+    tags: ['v*.*.*']
+jobs:
+  placeholder:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4

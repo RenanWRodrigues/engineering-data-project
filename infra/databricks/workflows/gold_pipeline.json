@@ -1,0 +1,216 @@
+{
+  "name": "engineering-data-project__full-pipeline",
+  "description": "Full Medallion pipeline: Ingestion → Bronze → Silver → Gold. Runs daily at 06:00 UTC.",
+  "schedule": {
+    "quartz_cron_expression": "0 0 6 * * ?",
+    "timezone_id": "UTC",
+    "pause_status": "UNPAUSED"
+  },
+  "tags": {
+    "project": "engineering-data-project",
+    "owner": "data-engineering",
+    "layer": "medallion"
+  },
+  "max_concurrent_runs": 1,
+  "timeout_seconds": 7200,
+  "email_notifications": {
+    "on_failure": ["{{secrets/engineering-data/alert-email}}"],
+    "on_start": [],
+    "on_success": [],
+    "no_alert_for_skipped_runs": true
+  },
+  "tasks": [
+    {
+      "task_key": "ingestion",
+      "description": "Extract from FakeStore, DummyJSON APIs to Raw Layer",
+      "job_cluster_key": "ingestion_cluster",
+      "python_wheel_task": {
+        "package_name": "engineering_data_project",
+        "entry_point": "ingestion_entrypoint"
+      },
+      "libraries": [{"whl": "dbfs:/libs/engineering_data_project-latest-py3-none-any.whl"}],
+      "max_retries": 2,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 1800
+    },
+    {
+      "task_key": "bronze_orders",
+      "description": "Raw to Bronze: orders domain",
+      "depends_on": [{"task_key": "ingestion"}],
+      "job_cluster_key": "spark_cluster",
+      "python_wheel_task": {
+        "package_name": "engineering_data_project",
+        "entry_point": "bronze_entrypoint",
+        "parameters": ["--domain", "orders"]
+      },
+      "libraries": [{"whl": "dbfs:/libs/engineering_data_project-latest-py3-none-any.whl"}],
+      "max_retries": 1,
+      "min_retry_interval_millis": 30000,
+      "timeout_seconds": 900
+    },
+    {
+      "task_key": "bronze_products",
+      "description": "Raw to Bronze: products domain",
+      "depends_on": [{"task_key": "ingestion"}],
+      "job_cluster_key": "spark_cluster",
+      "python_wheel_task": {
+        "package_name": "engineering_data_project",
+        "entry_point": "bronze_entrypoint",
+        "parameters": ["--domain", "products"]
+      },
+      "libraries": [{"whl": "dbfs:/libs/engineering_data_project-latest-py3-none-any.whl"}],
+      "max_retries": 1,
+      "min_retry_interval_millis": 30000,
+      "timeout_seconds": 900
+    },
+    {
+      "task_key": "bronze_customers",
+      "description": "Raw to Bronze: customers domain",
+      "depends_on": [{"task_key": "ingestion"}],
+      "job_cluster_key": "spark_cluster",
+      "python_wheel_task": {
+        "package_name": "engineering_data_project",
+        "entry_point": "bronze_entrypoint",
+        "parameters": ["--domain", "customers"]
+      },
+      "libraries": [{"whl": "dbfs:/libs/engineering_data_project-latest-py3-none-any.whl"}],
+      "max_retries": 1,
+      "min_retry_interval_millis": 30000,
+      "timeout_seconds": 900
+    },
+    {
+      "task_key": "bronze_payments",
+      "description": "Raw to Bronze: payments domain (derived from DummyJSON carts)",
+      "depends_on": [{"task_key": "ingestion"}],
+      "job_cluster_key": "spark_cluster",
+      "python_wheel_task": {
+        "package_name": "engineering_data_project",
+        "entry_point": "bronze_entrypoint",
+        "parameters": ["--domain", "payments"]
+      },
+      "libraries": [{"whl": "dbfs:/libs/engineering_data_project-latest-py3-none-any.whl"}],
+      "max_retries": 1,
+      "min_retry_interval_millis": 30000,
+      "timeout_seconds": 900
+    },
+    {
+      "task_key": "silver_orders",
+      "description": "Bronze to Silver: orders — DQ gate and audit log",
+      "depends_on": [{"task_key": "bronze_orders"}],
+      "job_cluster_key": "spark_cluster",
+      "python_wheel_task": {
+        "package_name": "engineering_data_project",
+        "entry_point": "silver_entrypoint",
+        "parameters": ["--domain", "orders"]
+      },
+      "libraries": [{"whl": "dbfs:/libs/engineering_data_project-latest-py3-none-any.whl"}],
+      "max_retries": 0,
+      "timeout_seconds": 1200
+    },
+    {
+      "task_key": "silver_products",
+      "description": "Bronze to Silver: products — DQ gate and audit log",
+      "depends_on": [{"task_key": "bronze_products"}],
+      "job_cluster_key": "spark_cluster",
+      "python_wheel_task": {
+        "package_name": "engineering_data_project",
+        "entry_point": "silver_entrypoint",
+        "parameters": ["--domain", "products"]
+      },
+      "libraries": [{"whl": "dbfs:/libs/engineering_data_project-latest-py3-none-any.whl"}],
+      "max_retries": 0,
+      "timeout_seconds": 1200
+    },
+    {
+      "task_key": "silver_customers",
+      "description": "Bronze to Silver: customers — DQ gate and audit log",
+      "depends_on": [{"task_key": "bronze_customers"}],
+      "job_cluster_key": "spark_cluster",
+      "python_wheel_task": {
+        "package_name": "engineering_data_project",
+        "entry_point": "silver_entrypoint",
+        "parameters": ["--domain", "customers"]
+      },
+      "libraries": [{"whl": "dbfs:/libs/engineering_data_project-latest-py3-none-any.whl"}],
+      "max_retries": 0,
+      "timeout_seconds": 1200
+    },
+    {
+      "task_key": "silver_payments",
+      "description": "Bronze to Silver: payments — DQ gate and audit log",
+      "depends_on": [{"task_key": "bronze_payments"}],
+      "job_cluster_key": "spark_cluster",
+      "python_wheel_task": {
+        "package_name": "engineering_data_project",
+        "entry_point": "silver_entrypoint",
+        "parameters": ["--domain", "payments"]
+      },
+      "libraries": [{"whl": "dbfs:/libs/engineering_data_project-latest-py3-none-any.whl"}],
+      "max_retries": 0,
+      "timeout_seconds": 1200
+    },
+    {
+      "task_key": "gold",
+      "description": "Silver to Gold: dims, facts (orders, items, payments), agg_revenue_daily",
+      "depends_on": [
+        {"task_key": "silver_orders"},
+        {"task_key": "silver_products"},
+        {"task_key": "silver_customers"},
+        {"task_key": "silver_payments"}
+      ],
+      "job_cluster_key": "spark_cluster",
+      "python_wheel_task": {
+        "package_name": "engineering_data_project",
+        "entry_point": "gold_entrypoint"
+      },
+      "libraries": [{"whl": "dbfs:/libs/engineering_data_project-latest-py3-none-any.whl"}],
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 3600
+    }
+  ],
+  "job_clusters": [
+    {
+      "job_cluster_key": "ingestion_cluster",
+      "new_cluster": {
+        "spark_version": "14.3.x-scala2.12",
+        "node_type_id": "i3.xlarge",
+        "num_workers": 0,
+        "spark_conf": {
+          "spark.master": "local[*]",
+          "spark.sql.adaptive.enabled": "true"
+        },
+        "custom_tags": {
+          "project": "engineering-data-project",
+          "layer": "ingestion"
+        }
+      }
+    },
+    {
+      "job_cluster_key": "spark_cluster",
+      "new_cluster": {
+        "spark_version": "14.3.x-scala2.12",
+        "node_type_id": "i3.2xlarge",
+        "autoscale": {
+          "min_workers": 1,
+          "max_workers": 4
+        },
+        "spark_conf": {
+          "spark.sql.extensions": "io.delta.sql.DeltaSparkSessionExtension",
+          "spark.sql.catalog.spark_catalog": "org.apache.spark.sql.delta.catalog.DeltaCatalog",
+          "spark.sql.adaptive.enabled": "true",
+          "spark.sql.adaptive.coalescePartitions.enabled": "true",
+          "spark.sql.adaptive.skewJoin.enabled": "true",
+          "spark.databricks.delta.optimizeWrite.enabled": "true",
+          "spark.databricks.delta.autoCompact.enabled": "true"
+        },
+        "custom_tags": {
+          "project": "engineering-data-project",
+          "layer": "medallion"
+        }
+      }
+    }
+  ]
+}

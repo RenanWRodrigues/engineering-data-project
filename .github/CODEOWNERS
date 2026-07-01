@@ -1,0 +1,15 @@
+﻿# Global owners
+* @renan-rodrigues
+
+# Data pipelines
+/src/ingestion/   @renan-rodrigues
+/src/bronze/      @renan-rodrigues
+/src/silver/      @renan-rodrigues
+/src/gold/        @renan-rodrigues
+
+# Shared infrastructure
+/src/shared/      @renan-rodrigues
+
+# CI/CD
+/.github/         @renan-rodrigues
+/infra/           @renan-rodrigues

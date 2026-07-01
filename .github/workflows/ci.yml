@@ -1,0 +1,22 @@
+# CI quality gates — required to pass before any merge to main.
+#
+# Delegates to focused workflow files:
+#   lint.yml   → ruff check + ruff format + mypy
+#   tests.yml  → unit tests (coverage >= 80%) + integration tests
+#   build.yml  → wheel + sdist via hatchling
+#
+# Configure branch protection to require all three.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+
+jobs:
+  guard:
+    name: CI Guard
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Lint, Tests and Build workflows are running in parallel."
